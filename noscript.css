@@ -1,0 +1,5 @@
+/* Only used when JavaScript is off: a still flower, and no buttons that do nothing. */
+.ground { background: var(--earth); }
+.actions, .languages, .cat, .sun, .scene { display: none; }
+.giant { font-size: clamp(90px, 17vw, 260px); }
+.plain-flower { z-index: 1; font-size: clamp(11px, 1.2vw, 18px); bottom: 110px; }
