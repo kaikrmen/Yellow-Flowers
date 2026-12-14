@@ -1,82 +1,136 @@
 # Yellow Flowers
 
-This project creates an interactive webpage that displays animated yellow flowers using HTML, CSS, and JavaScript. The user can choose to display either one flower or twelve flowers with animations.
+```text
+         .-.  .-.
+     .-.(   \/   ).-.
+    (   \.-""""-./   )
+  .--\ .'o0o00o0o'. /--.
+ (    |o0@0@00@0@0o|    )
+  '--/ '.0o0oo0o0.' \--'
+    (   /'-....-'\   )
+     '-'(   /\   )'-'         /\_____/\
+         '-'||'-'            /  o   o  \
+        .-. ||              (  =  v  =  )
+        \  \||  .-.          \   ---   /
+         '-.|| /  /           )       (    _
+            ||/.-'           /  |   |  \  ( \
+            ||              (___|___|___)__)/
+~^~"~^~~^~"~||~^~"~^~~^~"~^~~^~"~^~~^~"~^~~
+```
 
-## Table of Contents
+A 3D sunflower made of letters. It turns towards your pointer or finger, the way young sunflowers follow the sun. There is also a cat.
 
-- [Installation](#installation)
-- [Usage](#usage)
-- [Files](#files)
-- [Overview](#Overview)
-- [License](#license)
+**Open it: https://kaikrmen.github.io/Yellow-Flowers/**
 
-## Installation
+![The sunflower opens its petals and follows the sun across the sky, next to a black cat](images/sunflower.gif)
 
-1. Clone the repository to your local machine:
+In Latin America, people give yellow flowers on 21 September. This page lets you give some too, even if the florist is closed.
 
-    ```bash
-    git clone https://github.com/kaikrmen/Yellow-Flowers.git
-    ```
+## What you can do
 
-2. Navigate to the project directory:
+- **Give it to someone.** Write a name and a short message, and copy the link. The page opens with your dedication.
+- **Choose one flower or twelve.**
+- **Move the sun** with the mouse, your finger or the arrow keys. The sky changes with it.
+- **Pluck the petals** to ask the old question: loves me, loves me not.
+- **Copy the flower as text** and paste it in a chat. It is 27 characters wide, so it fits on a phone.
+- **Pet the cat.** Pluck all the petals and see what it does with the last one.
 
-    ```bash
-    cd yellow-flowers
-    ```
+The page speaks Spanish and English.
 
-3. Open `index.html` in your preferred web browser to view the project.
+## Run it
 
-## Usage
+There is nothing to install.
 
-- Click the "Click here" button to start the interaction.
-- A modal will appear with a message. Click "Close" to proceed.
-- Choose either "1 Flower" or "12 Flowers" to display the corresponding number of animated flowers.
+```bash
+git clone https://github.com/kaikrmen/Yellow-Flowers.git
+cd Yellow-Flowers
+```
 
-## Files
+Open `index.html` with a double click. To see the page with its own fonts, use a small local server instead:
 
-- `index.html`: The main HTML file containing the structure of the webpage.
-- `style.css`: The CSS file for styling the webpage and ensuring responsiveness.
-- `app.js`: The JavaScript file for handling the main interactions and animations.
-- `display.js`: The JavaScript file for additional display functionalities.
-- `README.md`: This README file.
+```bash
+python -m http.server 8000
+```
 
-## Detailed Description
+Then visit http://localhost:8000.
 
-### index.html
+## How the flower works
 
-This file contains the HTML structure of the project. It includes links to the external CSS and JavaScript files and uses Bootstrap for basic styling and responsiveness.
+The idea comes from the famous spinning donut written in C: take points in space, turn them, flatten them, and print a character for each one.
 
-### style.css
+### 1. A petal is a line that bends
 
-This file includes custom styles to make the webpage look attractive and responsive. Key styles include:
+Imagine walking from the middle of the flower to the tip of a petal. `u` is how far you are: 0 at the start, 1 at the tip. At each step you look at your slope, and move a little:
 
-- `.start-container`: Styles for the initial button container.
-- `.modal-container` and `.modal-box`: Styles for the modal that displays the initial message.
-- `.options-container` and `.buttons-container`: Styles for the section where users choose the number of flowers.
-- `.main-container`, `.flower-canvas`, and `.text-container`: Styles for the main display area.
-- `.flower-container`, `.flower`, and `.petal`: Styles for the flower animations.
+```js
+r += Math.cos(slope) * step; // away from the middle
+z += Math.sin(slope) * step; // towards you
+```
 
-### app.js
+If the slope is steep, the petal folds over the middle and the flower is closed. If it is gentle, the petal lies open. Opening the flower only means going from one slope to the other.
 
-This file contains the main JavaScript logic for the project. Key functionalities include:
+A sine gives the petal its width: thin, then wide, then thin again.
 
-- Event listeners for buttons to handle user interactions.
-- Functions to draw individual petals and flowers on the canvas.
-- Functions to create multiple flowers with animations.
+### 2. Turn it
 
-### display.js
+To shake your head, `x` and `z` mix. To nod, `y` and `z` mix. Each turn is one sine and one cosine:
 
-This file includes additional JavaScript functions to handle display and animation of flowers.
+```js
+x2 = x * Math.cos(yaw) + z * Math.sin(yaw);
+z2 = z * Math.cos(yaw) - x * Math.sin(yaw);
+```
 
-### Overview
+The two angles come from the position of the sun, and the flower moves a little closer to them in every frame. That is why it follows you without hurry.
 
-![image](https://github.com/kaikrmen/Yellow-Flowers/assets/61640662/4b4993d4-ab6e-44df-97ad-fc74a71b236b)
+### 3. Who is in front?
 
-![image](https://github.com/kaikrmen/Yellow-Flowers/assets/61640662/2794b385-17c4-4a6d-ac51-1f354d55574c)
+Many points fall on the same cell of the grid. Each cell remembers how close its point is, and only a closer one may replace it. This is called a **z-buffer**.
 
-![image](https://github.com/kaikrmen/Yellow-Flowers/assets/61640662/ac3c7c50-010f-4f7b-99da-b61247725adf)
+### 4. Light becomes colour
 
-## License
+Every bit of petal looks in some direction. If that direction is close to the direction of the sun, the cell gets a light yellow. If not, a dark orange. The character is the stroke that best follows the petal: `|`, `/`, `-` or `\`.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+### 5. The seeds know a secret
 
+Seed number `n` goes here:
+
+```js
+angle = n * 137.5; // degrees
+distance = Math.sqrt(n);
+```
+
+That is all. With 137.5 degrees, the **golden angle**, no two seeds line up and there are no gaps. Real sunflowers do the same. Change it to 137 or 140 in `js/flower.js` (`GOLDEN_ANGLE`) and watch the pattern break into spokes.
+
+The twelve flowers of the bouquet are placed with the same rule.
+
+### 6. Why 21 petals
+
+21 is a Fibonacci number, and sunflowers like those. It is also the day of the yellow flowers. And it is odd, so "loves me, loves me not" always ends well.
+
+## The files
+
+| File | What is inside |
+| --- | --- |
+| `index.html` | The page |
+| `style.css` | The colours, the letters, the layout |
+| `js/words.js` | Every sentence, in both languages. Start here to make it yours |
+| `js/screen.js` | A screen made of characters |
+| `js/flower.js` | The maths of the flower |
+| `js/cat.js` | The cat |
+| `js/app.js` | The sun, the gift, the buttons |
+
+## Where the dedication lives
+
+In the link, after the `#`. Browsers do not send that part to the server, so nobody stores it. Anyone with the link can read it, so do not write secrets. The page treats it as plain text, cuts it if it is too long, and does not load anything from other sites.
+
+## En español
+
+Un girasol en 3D hecho de letras, que gira hacia tu dedo como si fuera el sol. Escribe un nombre y un mensaje, copia el enlace y regala flores amarillas. También puedes copiar la flor como texto para pegarla en un chat, deshojarla (tiene 21 pétalos, así que siempre acaba en "me quiere") y acariciar al gato.
+
+Para usarlo no hay que instalar nada: descarga el proyecto y abre `index.html`. Si quieres cambiar las frases, están todas en `js/words.js`.
+
+## Licence
+
+[MIT](LICENSE). The two fonts, [Ranchers](https://fonts.google.com/specimen/Ranchers) (reduced and renamed "Amarillas") and [Martian Mono](https://github.com/evilmartians/mono), use the SIL Open Font License; the texts are in `fonts/`.
+
+Made by Carmen Cecilia León: [GitHub](https://github.com/kaikrmen), [LinkedIn](https://www.linkedin.com/in/krmenkashi).
