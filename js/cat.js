@@ -37,7 +37,7 @@ const CAT_COLS = 17;
 const CAT_ROWS = 12;
 
 function createCat() {
-  return { x: 0, y: 0, mood: "awake", until: 0, blinkAt: 2, says: "", hat: null };
+  return { x: 0, y: 0, mood: "awake", until: 0, blinkAt: 2, says: "", hat: null, sign: null };
 }
 
 function catSays(cat, words, mood, seconds, time) {
@@ -112,7 +112,32 @@ function drawCat(screen, cat, sun, prey, time, still) {
     write(5, -1, ".-'''-.", PAINT_ID.petal, 3, 3);
     write(4, 0, "(_______)", PAINT_ID.petal, 2, 3);
   }
-  if (cat.says) write(Math.max(0, 8 - (cat.says.length >> 1)), cat.hat ? -3 : -2, cat.says, ink, 0, 4);
+  if (cat.sign) drawSign(put, write, cat, time);
+  if (cat.says && !cat.sign) write(Math.max(0, 8 - (cat.says.length >> 1)), cat.hat ? -3 : -2, cat.says, ink, 0, 4);
+}
+
+// When the language changes, the cat holds up a piece of cardboard and turns it
+// over. A card that turns is only a card that gets narrow and wide again.
+const SIGN_TURN = 0.55;
+
+function drawSign(put, write, cat, time) {
+  const age = time - cat.sign.start;
+  if (age > cat.sign.seconds) {
+    cat.sign = null;
+    return;
+  }
+  const turn = Math.min(1, age / SIGN_TURN);
+  const words = turn < 0.5 ? cat.sign.before : cat.sign.after;
+  const half = Math.round(8 * Math.abs(Math.cos(turn * Math.PI)));
+  for (let row = 6; row < 10; row++) {
+    for (let col = 8 - half; col <= 8 + half; col++) {
+      const edge = row === 6 || row === 9 ? 45 : col === 8 - half || col === 8 + half ? 124 : 32;
+      put(col, row, edge, PAINT_ID.cat, 2, 6);
+    }
+  }
+  if (half >= words.length / 2) write(8 - (words.length >> 1), 7, words, PAINT_ID.cat, 2, 7);
+  write(8 - half - 1, 8, "(,", PAINT_ID.cat, 0, 8);
+  write(8 + half, 8, ",)", PAINT_ID.cat, 0, 8);
 }
 
 // The cat that goes into the copied text.

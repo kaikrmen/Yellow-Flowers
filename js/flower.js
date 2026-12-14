@@ -10,6 +10,16 @@ const PETALS = 21; // A Fibonacci number, the 21st of September, and odd.
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5)); // 137.5 degrees
 const DISC = 0.36; // Radius of the brown middle. The whole flower measures 1.
 
+// The three flowers of the page. Add your own: these numbers are its recipe.
+//   petals  always odd, so that "loves me, loves me not" ends well
+//   width   of each petal, length: how long, disc: radius of the middle
+//   cup     true when the petals stand up like a glass, as in a tulip
+const KINDS = {
+  sunflower: { petals: PETALS, width: 0.125, length: 0.66, disc: DISC, cup: false },
+  daisy: { petals: PETALS, width: 0.078, length: 0.78, disc: 0.24, cup: false },
+  tulip: { petals: 7, width: 0.36, length: 1.12, disc: 0, cup: true },
+};
+
 // The same "random" numbers every time, so that a flower keeps its face.
 function noise(n) {
   const s = Math.sin(n * 127.1 + 11.7) * 43758.5453;
@@ -18,20 +28,21 @@ function noise(n) {
 
 function createFlower(options) {
   const petals = [];
-  const count = options.petalCount || PETALS;
+  const kind = KINDS[options.kind] || KINDS.sunflower;
+  const count = options.petalCount || kind.petals;
   for (let i = 0; i < count; i++) {
     const seed = i + options.seed * 50;
     petals.push({
       angle: (i / count) * Math.PI * 2 + (noise(seed) - 0.5) * 0.1,
-      length: 0.66 + noise(seed + 7) * 0.09 - (i % 2) * 0.03,
-      width: (0.125 + noise(seed + 3) * 0.025) * (PETALS / count),
+      length: kind.length + noise(seed + 7) * 0.09 - (i % 2) * 0.03,
+      width: (kind.width + noise(seed + 3) * 0.025) * (kind.petals / count),
       back: i % 2, // every second petal sits a little behind
       droop: options.petalCount ? 0 : noise(seed + 5) * 0.35,
       plucked: false,
       grown: 1,
     });
   }
-  return Object.assign({ petals, open: 0, yaw: 0, pitch: 0 }, options);
+  return Object.assign({ petals, shape: kind, open: 0, yaw: 0, pitch: 0 }, options);
 }
 
 // Turns a point around two axes: first nod (pitch), then shake (yaw).
@@ -102,6 +113,7 @@ function drawPetalShape(screen, flower, petal, part, light, bend, axes, centre) 
       const glow = Math.abs(nx * light[0] + ny * light[1] + nz * light[2]) / Math.sqrt(1 + v * v * 0.36);
       const vein = Math.abs(v);
       let tone = Math.round(0.2 + glow * 2.5 + u * 1.5 - petal.back * 0.7 - (u < 0.16 ? 1 : 0));
+      if (flower.shape && flower.shape.cup) tone += 1; // its petals stand up, so they would look too dark
       let char = line;
       if (vein > 0.2 && vein < 0.72) char = u > 0.55 ? 39 : u > 0.25 ? 58 : 59; // ' : ;
       if (vein > 0.86) tone -= 1;
@@ -129,12 +141,16 @@ function drawFlowerHead(screen, flower, light, time) {
     const ease = own * own * (3 - 2 * own);
     const bend = (u) => {
       const closed = 1.25 + u * 0.95;
-      const opened = 0.42 - u * (0.75 + petal.droop) + flutter * u * 3;
+      // The petals of a tulip go out a little and then straight up.
+      const opened = flower.shape.cup
+        ? 0.15 + Math.min(1, u * 2.2) * 1.28 + flutter * u + petal.back * 0.04
+        : 0.42 - u * (0.75 + petal.droop) + flutter * u * 3;
       return closed + (opened - closed) * ease;
     };
     const grown = Object.assign({}, petal, { length: petal.length * petal.grown * (0.72 + 0.28 * ease) });
-    drawPetalShape(screen, flower, grown, flower.part + i, light, bend, petalAxes(turn, petal.angle), DISC * 0.86);
+    drawPetalShape(screen, flower, grown, flower.part + i, light, bend, petalAxes(turn, petal.angle), flower.shape.cup ? 0.04 : flower.shape.disc * 0.86);
   });
+  if (flower.shape.cup) return;
 
   if (flower.leaves) drawDisc(screen, flower, turn, light);
   else {
@@ -153,7 +169,7 @@ function drawCollar(screen, flower, turn) {
       if (x * x + y * y > radius * radius) continue;
       const p = turn(x, y, -0.2);
       const at = flatten(flower, p);
-      plot(screen, at[0], at[1], flower.depth + p[2] * flower.size, 32, PAINT_ID.leaf, 0, flower.part + PETALS + 2);
+      plot(screen, at[0], at[1], flower.depth + p[2] * flower.size, 32, PAINT_ID.leaf, 0, flower.part + 32);
     }
   }
 }
@@ -162,9 +178,11 @@ function drawCollar(screen, flower, turn) {
 // Seed number n sits at n times 137.5 degrees and at distance sqrt(n):
 // that is how real sunflowers pack them without leaving gaps.
 function drawDisc(screen, flower, turn, light) {
+  const DISC = flower.shape.disc;
+  const golden = DISC < 0.3 ? 1 : 0; // the middle of a daisy is lighter
   const dome = (r) => 0.1 * (1 - (r / DISC) * (r / DISC)) + 0.03;
   const step = (screen.cellW * 0.75) / flower.size;
-  const part = flower.part + PETALS;
+  const part = flower.part + 30;
   for (let r = 0; r <= DISC; r += step) {
     const around = Math.max(6, Math.ceil((r * Math.PI * 2) / step));
     for (let k = 0; k < around; k++) {
@@ -186,7 +204,7 @@ function drawDisc(screen, flower, turn, light) {
     const at = flatten(flower, p);
     const ring = r / DISC;
     const lit = (Math.cos(a) * light[0] + Math.sin(a) * light[1]) * ring;
-    const tone = Math.round(0.7 + ring * 1.9 + lit * 1.2 + (n % 13 < 6 ? 0.9 : -0.2));
+    const tone = Math.round(0.7 + golden * 1.6 + ring * 1.9 + lit * 1.2 + (n % 13 < 6 ? 0.9 : -0.2));
     const char = ring < 0.34 ? 111 : ring < 0.68 ? 48 : 64; // o 0 @
     plot(screen, at[0], at[1], flower.depth + p[2] * flower.size + 1, char, PAINT_ID.seed, Math.min(3, tone), part);
   }
@@ -214,7 +232,7 @@ function drawStem(screen, flower, light, time) {
   const steps = Math.ceil((tall / screen.cellW) * 1.6);
   const thick = Math.max(screen.cellW * 0.75, flower.size * 0.042);
   const deep = flower.depth - (flower.leaves ? flower.size * 0.35 : 4000); // in a bouquet, stems go behind
-  const part = flower.part + PETALS + 1;
+  const part = flower.part + 31;
   for (let s = 0; s <= steps * flower.stem; s++) {
     const [x, y] = stemPoint(flower, s / steps);
     for (let c = -1; c <= 1.001; c += 0.2) {
@@ -233,7 +251,7 @@ function drawLeaf(screen, flower, t, side, light, time, deep) {
   const [x0, y0] = stemPoint(flower, t);
   const length = flower.size * 0.62 * Math.min(1, (flower.stem - t) * 3);
   const steps = Math.ceil((length / screen.cellW) * 1.5) + 1;
-  const part = flower.part + PETALS + 1;
+  const part = flower.part + 31;
   let x = x0, y = y0;
   for (let s = 0; s <= steps; s++) {
     const u = s / steps;
@@ -272,7 +290,11 @@ function drawLoosePetal(screen, loose, light) {
 function followSun(flower, sun, dt) {
   const reach = flower.size * 1.7;
   const wantYaw = Math.max(-0.95, Math.min(0.95, Math.atan2(sun.x - flower.x, reach)));
-  const wantPitch = Math.max(-0.7, Math.min(0.6, Math.atan2(sun.y - flower.y, reach * 1.25)));
+  let wantPitch = Math.max(-0.7, Math.min(0.6, Math.atan2(sun.y - flower.y, reach * 1.25)));
+  if (flower.shape.cup) {
+    // A tulip looks up and only leans.
+    wantPitch = -1.12 + wantPitch * 0.25;
+  }
   const ease = dt === Infinity ? 1 : 1 - Math.exp(-dt * flower.quick);
   flower.yaw += (wantYaw - flower.yaw) * ease;
   flower.pitch += (wantPitch - flower.pitch) * ease;

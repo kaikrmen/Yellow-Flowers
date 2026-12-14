@@ -63,12 +63,13 @@ const PAINTS = {
     ["#e8477e", "#ffe6ec"],
     ["#f46d99", "#8f1140"],
   ],
+  glow: [0, 1, 2, 3, 4].map(() => [null, "#ffd21f"]), // fireflies
   ink: [
-    [null, "#24123a"],
-    [null, "#24123a"],
-    [null, "#24123a"],
-    [null, "#24123a"],
-    [null, "#24123a"],
+    [null, "#24123b"],
+    [null, "#24123b"],
+    [null, "#24123b"],
+    [null, "#24123b"],
+    [null, "#24123b"],
   ],
 };
 // Cells with only one corner painted. They give the cat its pointed ears
@@ -184,6 +185,21 @@ function resetAtlas(w, h) {
   atlas.h = h;
 }
 
+// At night every colour gets darker and bluer, except the lines that were
+// drawn on the sky, which have to be light to be seen.
+const SKY_LINE = "#24123b";
+let night = false;
+function setNight(on) {
+  night = on;
+  atlas.w = 0; // forget the stamps, so that they are painted again
+}
+function atNight(colour) {
+  if (!night || !colour || colour === "#ffd21f") return colour;
+  if (colour === SKY_LINE) return "#fff0a6";
+  const parts = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
+  return `rgb(${[0.8, 0.7, 0.95].map((k, i) => Math.round(parts[i] * k))})`;
+}
+
 function stampFor(char, paint, tone) {
   const key = (char << 8) | (paint << 3) | tone;
   let slot = atlas.slots.get(key);
@@ -193,7 +209,7 @@ function stampFor(char, paint, tone) {
   atlas.slots.set(key, slot);
   const x = (slot % atlas.perRow) * atlas.w;
   const y = Math.floor(slot / atlas.perRow) * atlas.h;
-  const [back, front] = PAINTS[PAINT_NAMES[paint]][tone];
+  const [back, front] = PAINTS[PAINT_NAMES[paint]][tone].map(atNight);
   const { ctx } = atlas;
   ctx.save();
   ctx.beginPath();
