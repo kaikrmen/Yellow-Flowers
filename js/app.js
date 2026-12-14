@@ -10,14 +10,16 @@ const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 const LIMITS = { to: 24, message: 140, from: 24 };
 const CAT_PART = 60000;
 const FRAME = 1000 / 30;
+const NIGHTS = [[62, 44, 120], [40, 46, 124], [28, 52, 120], [38, 42, 118], [66, 42, 112]];
+const FLIES = 14;
 const SKIES = [[255, 157, 176], [228, 170, 232], [125, 203, 240], [190, 172, 248], [255, 172, 142]]; // dawn to dusk
 
-const gift = { to: "", message: "", from: "", flowers: 1 };
+const gift = { to: "", message: "", from: "", flowers: 1, kind: "sunflower", night: false };
 const sun = { x: 0, y: 0, wantX: 0, wantY: 0, touched: false };
 const cat = createCat();
 const place = { width: 0, height: 0, horizon: 0, ratio: 1 };
 
-let language = "es";
+let language = "en";
 let received = false; // true when the page was opened from a gift link
 let screen = null;
 let flowers = [];
@@ -37,6 +39,13 @@ function cleanText(value, limit) {
   return [...visible].slice(0, limit).join("").trim();
 }
 
+const KINDS_IN_LINK = { girasol: "sunflower", tulipan: "tulip", margarita: "daisy" };
+
+function isNightNow() {
+  const hour = new Date().getHours();
+  return hour >= 20 || hour < 6;
+}
+
 // The gift travels after the # of the address. That part is never sent to a
 // server: it only exists in the link and in the browser of who opens it.
 function readGiftFromLink() {
@@ -45,7 +54,9 @@ function readGiftFromLink() {
   gift.from = cleanText(data.get("de"), LIMITS.from);
   gift.message = cleanText(data.get("nota"), LIMITS.message);
   gift.flowers = data.get("flores") === "12" ? 12 : 1;
+  gift.kind = KINDS_IN_LINK[data.get("flor")] || "sunflower";
   received = Boolean(gift.to);
+  gift.night = received ? data.get("noche") === "1" : isNightNow();
   const fromLink = data.get("idioma");
   return fromLink === "es" || fromLink === "en" ? fromLink : null;
 }
@@ -55,9 +66,11 @@ function giftLink() {
   data.set("para", gift.to);
   if (gift.message) data.set("nota", gift.message);
   if (gift.from) data.set("de", gift.from);
+  if (gift.kind !== "sunflower") data.set("flor", Object.keys(KINDS_IN_LINK).find((key) => KINDS_IN_LINK[key] === gift.kind));
+  if (gift.night) data.set("noche", 1);
   data.set("idioma", language);
   data.set("flores", gift.flowers); // last, so the link never ends in a full stop
-  return location.href.split("#")[0] + "#" + data;
+  return location.href.split(/[?#]/)[0] + "#" + data;
 }
 
 async function copyToClipboard(text) {
@@ -111,8 +124,9 @@ function splitName(name) {
   return [words.slice(0, half).join(" "), words.slice(half).join(" ")];
 }
 
-function showWords() {
+function showWords(later) {
   document.documentElement.lang = language;
+  document.querySelector('meta[name="description"]').content = word("description");
   document.title = gift.to ? `${word("forName")} ${gift.to}` : word("title");
   for (const element of document.querySelectorAll("[data-word]")) element.textContent = word(element.dataset.word);
   for (const button of document.querySelectorAll("[data-language]"))
@@ -120,13 +134,28 @@ function showWords() {
   for (const button of document.querySelectorAll("[data-flowers]"))
     button.setAttribute("aria-pressed", String(Number(button.dataset.flowers) === gift.flowers));
 
+  for (const button of document.querySelectorAll("[data-kind]"))
+    button.setAttribute("aria-pressed", String(button.dataset.kind === gift.kind));
+  $("night").setAttribute("aria-pressed", String(gift.night));
+  stage.classList.toggle("night", gift.night);
+  setNight(gift.night);
+  if (screen) screen.shown.fill(-1);
+
   const giveWord = word(gift.flowers === 12 ? "giveMany" : "give");
   $("give").textContent = received ? word("giveBack") : giveWord;
   $("gift-title").textContent = giveWord;
   $("cat-label").textContent = word("cat");
   $("languages").setAttribute("aria-label", word("language"));
   $("how-many").setAttribute("aria-label", word("howMany"));
-  canvas.setAttribute("aria-label", word("scene")(gift.flowers === 12));
+  $("kinds").setAttribute("aria-label", word("kinds"));
+  canvas.setAttribute("aria-label", word("scene")(gift.flowers === 12, gift.kind, gift.night));
+  $("note").textContent = gift.to ? gift.message : word("intro");
+  $("signature").textContent = gift.from;
+  $("signature").hidden = !gift.to || !gift.from;
+  if (!later) showHeadline();
+}
+
+function showHeadline() {
 
   const headline = $("headline");
   if (gift.to) {
@@ -136,9 +165,6 @@ function showWords() {
   } else {
     setGiant(headline, word("headline"));
   }
-  $("note").textContent = gift.to ? gift.message : word("intro");
-  $("signature").textContent = gift.from;
-  $("signature").hidden = !gift.to || !gift.from;
 }
 
 // --------------------------------------------------------------- the scene
@@ -150,12 +176,14 @@ function plantFlowers() {
   const top = wide ? 0 : lead;
   const room = horizon - top;
   const size = Math.max(60, Math.min(width * (wide ? 0.25 : 0.43), room * (wide ? 0.455 : 0.45)));
-  const centre = { x: width * (wide ? 0.745 : 0.4), y: top + size * 1.0 };
+  const { kind } = gift;
+  const cup = KINDS[kind].cup; // a tulip grows up from its centre, the others around it
+  const centre = { x: width * (wide ? 0.745 : 0.4), y: top + size * (cup ? 1.35 : 1) };
   const old = flowers;
   flowers = [];
 
   if (gift.flowers === 1) {
-    flowers.push(createFlower({ seed: 1, size, x: centre.x, y: centre.y, root: [centre.x - size * 0.12, horizon + 14], leaves: true, depth: 0, quick: 3.2 }));
+    flowers.push(createFlower({ kind, seed: 1, size, x: centre.x, y: centre.y, root: [centre.x - size * 0.12, horizon + 14], leaves: true, depth: 0, quick: 3.2 }));
   } else {
     // Twelve heads placed like seeds: the golden angle again.
     const tall = room * (wide ? 0.4 : 0.41);
@@ -167,8 +195,8 @@ function plantFlowers() {
       const r = Math.sqrt((n + 0.35) / 11.35);
       const a = n * GOLDEN_ANGLE + 0.5;
       flowers.push(createFlower({
-        seed: n + 2, size: each, leaves: false, knot,
-        x: middle.x + Math.cos(a) * r * (broad - each), y: middle.y + Math.sin(a) * r * (tall - each),
+        kind, seed: n + 2, size: each, leaves: false, knot,
+        x: middle.x + Math.cos(a) * r * (broad - each), y: middle.y + Math.sin(a) * r * (tall - each) + (cup ? each * 0.4 : 0),
         root: knot, depth: -n * each * 0.5, quick: 2 + noise(n) * 2.5,
       }));
     }
@@ -231,7 +259,8 @@ function moveSun(x, y) {
 function paintSky() {
   const at = (sun.x / place.width) * (SKIES.length - 1);
   const i = Math.max(0, Math.min(SKIES.length - 2, Math.floor(at)));
-  const mix = SKIES[i].map((c, k) => Math.round(c + (SKIES[i + 1][k] - c) * (at - i)));
+  const skies = gift.night ? NIGHTS : SKIES;
+  const mix = skies[i].map((c, k) => Math.round(c + (skies[i + 1][k] - c) * (at - i)));
   stage.style.setProperty("--sky", `rgb(${mix})`);
   $("sun").style.transform = `translate(${sun.x}px, ${sun.y}px)`;
 }
@@ -260,6 +289,27 @@ function drawGround(target) {
       if (dx * dx + dy * dy < 1 && deep < 4) tone = 0;
       plot(target, x, y, -9000, char, PAINT_ID.ground, tone, 0);
     }
+  }
+}
+
+function drawNight(target) {
+  // Stars never move, so a fixed "random" number decides where they are.
+  const last = Math.floor(place.horizon / target.cellH) - 2;
+  const lead = $("lead");
+  const onWords = (x, y) => x < lead.offsetLeft + lead.offsetWidth && y < lead.offsetTop + lead.offsetHeight + 10;
+  const put = (x, y, z, char, paint) => !onWords(x, y) && plot(target, x, y, z, char, paint, 0, 0);
+  for (let row = 0; row < last; row++)
+    for (let col = 0; col < target.cols; col++) {
+      const n = noise(col * 7.7 + row * 91.3);
+      if (n > 0.992) put((col + 0.5) * target.cellW, (row + 0.5) * target.cellH, -9500, n > 0.997 ? 43 : 46, PAINT_ID.ink);
+    }
+  for (let n = 0; n < FLIES; n++) {
+    const t = time * (0.25 + noise(n) * 0.3) + n * 8;
+    const bright = calm.matches ? 1 : Math.sin(time * 1.7 + n * 2.1);
+    if (bright < -0.2) continue;
+    const x = place.width * (noise(n + 40) + Math.sin(t) * 0.07);
+    const y = place.horizon * (0.5 + noise(n + 80) * 0.46) + Math.sin(t * 1.9) * 18;
+    put(x, y, 4500, bright > 0.5 ? 42 : 46, PAINT_ID.glow);
   }
 }
 
@@ -327,6 +377,7 @@ function render(dt) {
     drawStem(screen, flower, light, time);
     drawFlowerHead(screen, flower, light, time);
   }
+  if (gift.night) drawNight(screen);
   if (gift.flowers === 12) drawRibbon(screen);
   for (const petal of loose) drawLoosePetal(screen, petal, [0, -0.3, 0.95]);
   const falling = loose.find((p) => !p.resting);
@@ -342,7 +393,8 @@ function tick(now) {
   if (passed < FRAME - 2) return;
   lastFrame = now;
   if (calm.matches) {
-    if (cat.mood !== "awake" && now / 1000 > cat.until) needsDrawing = true;
+    const signDone = cat.sign && now / 1000 > cat.sign.start + cat.sign.seconds;
+    if (signDone || (cat.mood !== "awake" && now / 1000 > cat.until)) needsDrawing = true;
     time = now / 1000;
     if (!needsDrawing) return;
   } else {
@@ -361,7 +413,7 @@ function pluckPetal(flower, index) {
   if (!petal || petal.plucked || flower.open < 1) return;
   petal.plucked = true;
   const left = flower.petals.filter((p) => !p.plucked).length;
-  const loves = (PETALS - left) % 2 === 1;
+  const loves = (flower.petals.length - left) % 2 === 1;
   const reach = flower.size * 0.7;
   loose.push({
     petal: Object.assign({}, petal), part: 50000 + loose.length, size: flower.size, depth: 3000 + loose.length,
@@ -375,7 +427,7 @@ function pluckPetal(flower, index) {
   $("oracle").hidden = false;
   stage.classList.add("plucking");
   fitGiant($("oracle"));
-  $("live").textContent = `${word(loves ? "loves" : "lovesNot").join(" ")}. ${left ? word("left")(left) : word("end")}`;
+  $("live").textContent = `${word(loves ? "loves" : "lovesNot").join(" ")}. ${left ? word("left")(left) : word("end")(flower.petals.length)}`;
   clearTimeout(oracleTimer);
   oracleTimer = setTimeout(endOracle, left ? 1500 : 4200);
   if (!left) setTimeout(() => {
@@ -397,20 +449,23 @@ function petalAt(x, y) {
   if (!part || part >= 50000) return null;
   const flower = flowers[Math.floor((part - 1) / 40)];
   const index = (part - 1) % 40;
-  return flower && index < PETALS ? { flower, index } : null;
+  return flower && index < flower.petals.length ? { flower, index } : null;
 }
 
 // ----------------------------------------------------- the flower as text
 
 // Without colour, too many letters are only noise. So one petal is filled with
 // dots and the next one is only an outline.
-function simplify(target) {
+function simplify(target, cup) {
   const { cols, part, paint, char } = target;
   const kept = char.slice();
   for (let i = cols; i < char.length - cols; i++) {
     if (paint[i] !== PAINT_ID.petal) continue;
     const inside = [i - 1, i + 1, i - cols, i + cols].every((near) => part[near] === part[i]);
-    if (part[i] % 2 === 0) kept[i] = 58; // :
+    if (cup) { // the petals of a tulip overlap, so we only draw where they meet
+      const edge = part[i - 1] !== part[i] || part[i + 1] !== part[i];
+      kept[i] = edge ? char[i] === 58 ? 124 : char[i] : part[i - cols] !== part[i] ? 39 : 46;
+    } else if (part[i] % 2 === 0) kept[i] = 58; // :
     else if (inside) kept[i] = 32;
   }
   char.set(kept);
@@ -420,13 +475,14 @@ function simplify(target) {
 function flowerAsText() {
   const small = createScreen(27, 21, 8, 15);
   clearScreen(small);
-  const pose = createFlower({ seed: 1, petalCount: 12, size: 100, x: 106, y: 104, root: [98, 290], leaves: false, depth: 0, part: 1, stem: 1, open: 1 });
+  const { cup } = KINDS[gift.kind];
+  const pose = createFlower({ kind: gift.kind, seed: 1, petalCount: cup ? 0 : 12, size: 100, x: 106, y: cup ? 150 : 104, root: [98, 290], leaves: false, depth: 0, part: 1, stem: 1, open: 1 });
   pose.yaw = flowers[0].yaw * 0.6;
-  pose.pitch = flowers[0].pitch * 0.5;
+  pose.pitch = cup ? -1.3 : flowers[0].pitch * 0.5;
   const light = lightFrom(pose, { x: 40, y: 0 });
   drawStem(small, pose, light, 0);
   drawFlowerHead(small, pose, light, 0);
-  simplify(small);
+  simplify(small, cup);
   const lines = screenToText(small).split("\n");
   SMALL_CAT.forEach((row, i) => {
     const n = lines.length - SMALL_CAT.length + i;
@@ -481,26 +537,53 @@ $("cat").addEventListener("click", () => {
   needsDrawing = true;
 });
 
+function rememberLanguage() {
+  try {
+    localStorage.setItem("language", language);
+    const url = new URL(location.href);
+    if (language === "es") url.searchParams.set("lang", "es");
+    else url.searchParams.delete("lang");
+    history.replaceState(null, "", url);
+  } catch { /* private mode, or a page opened from a file */ }
+}
+
+let headlineTimer = 0;
 for (const button of document.querySelectorAll("[data-language]")) {
   button.addEventListener("click", () => {
+    if (button.dataset.language === language) return;
     const before = word("noteDefault");
     language = button.dataset.language;
     if ($("message").value === before) $("message").value = word("noteDefault");
-    try { localStorage.setItem("language", language); } catch { /* private mode */ }
-    showWords();
+    rememberLanguage();
+    showWords(true);
     layOut();
+    // The cat turns the cardboard over, and the big letters change with it.
+    const skip = calm.matches ? SIGN_TURN : 0;
+    cat.sign = { before: WORDS[language === "es" ? "en" : "es"].sign, after: word("sign"), start: time - skip, seconds: 3 };
+    clearTimeout(headlineTimer);
+    headlineTimer = setTimeout(() => { showHeadline(); layOut(); }, calm.matches ? 0 : SIGN_TURN * 500);
   });
 }
 for (const button of document.querySelectorAll("[data-flowers]")) {
   button.addEventListener("click", () => {
-    if (gift.flowers === Number(button.dataset.flowers)) return;
-    gift.flowers = Number(button.dataset.flowers);
-    loose = [];
-    flowers = [];
-    showWords();
-    layOut();
+    changeFlower(() => (gift.flowers = Number(button.dataset.flowers)));
   });
 }
+
+function changeFlower(change) {
+  change();
+  loose = [];
+  flowers = [];
+  showWords();
+  layOut();
+}
+for (const button of document.querySelectorAll("[data-kind]"))
+  button.addEventListener("click", () => changeFlower(() => (gift.kind = button.dataset.kind)));
+$("night").addEventListener("click", () => {
+  gift.night = !gift.night;
+  showWords();
+  needsDrawing = true;
+});
 
 let opener = null;
 function openTag(dialog, button) {
@@ -600,12 +683,16 @@ new ResizeObserver(layOut).observe(stage);
 
 // ------------------------------------------------------------------ start
 
+// English first. A gift speaks the language of who sent it. ?lang=es and your
+// last choice also count.
+const isLanguage = (value) => value === "es" || value === "en";
+
 function firstLanguage() {
+  const asked = new URLSearchParams(location.search).get("lang");
+  if (isLanguage(asked)) return asked;
   let saved = null;
   try { saved = localStorage.getItem("language"); } catch { /* private mode */ }
-  if (saved === "es" || saved === "en") return saved;
-  const wanted = (navigator.languages || [navigator.language || ""]).map((l) => l.slice(0, 2));
-  return wanted.find((l) => l === "es" || l === "en") || "en";
+  return isLanguage(saved) ? saved : "en";
 }
 
 language = readGiftFromLink() || firstLanguage();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,22 +9,25 @@
       content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <title>Flores amarillas: regala un girasol hecho con letras</title>
+    <title>Yellow flowers: give someone a sunflower made of letters</title>
     <meta
       name="description"
-      content="Un girasol en 3D hecho con letras que gira hacia el sol. Escribe un nombre, comparte el enlace y regala flores amarillas este 21 de septiembre. Yellow flowers to give, in ASCII."
+      content="A 3D flower made of letters that turns towards the sun. Write a name, share the link and give yellow flowers."
     />
     <link rel="canonical" href="https://kaikrmen.github.io/Yellow-Flowers/" />
+    <link rel="alternate" hreflang="en" href="https://kaikrmen.github.io/Yellow-Flowers/" />
+    <link rel="alternate" hreflang="es" href="https://kaikrmen.github.io/Yellow-Flowers/?lang=es" />
+    <link rel="alternate" hreflang="x-default" href="https://kaikrmen.github.io/Yellow-Flowers/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://kaikrmen.github.io/Yellow-Flowers/" />
-    <meta property="og:title" content="Flores amarillas para ti" />
-    <meta property="og:description" content="Un girasol hecho con letras que gira hacia el sol. Y un gato." />
+    <meta property="og:title" content="Yellow flowers for you" />
+    <meta property="og:description" content="A sunflower made of letters that turns towards the sun. And a cat." />
     <meta property="og:image" content="https://kaikrmen.github.io/Yellow-Flowers/images/share.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Un girasol grande hecho con letras junto a un gato negro y las palabras Flores amarillas" />
-    <meta property="og:locale" content="es_MX" />
-    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:image:alt" content="A large sunflower made of letters next to a black cat and the words Yellow flowers" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="es_MX" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#ff9db0" />
     <link rel="icon" href="images/icon.svg" type="image/svg+xml" />
@@ -49,13 +52,13 @@
       </div>
 
       <div class="lead" id="lead">
-        <h1 class="giant" id="headline"><span>Flores</span> <span>amarillas</span></h1>
+        <h1 class="giant" id="headline"><span>Yellow</span> <span>flowers</span></h1>
         <p class="giant oracle" id="oracle" aria-hidden="true" hidden></p>
-        <p class="note" id="note">Un girasol de letras que te sigue como al sol. Ponle un nombre y regálalo.</p>
+        <p class="note" id="note">A flower made of letters that follows you like the sun. Put a name on it and give it away.</p>
         <p class="signature" id="signature" hidden></p>
       </div>
 
-      <canvas class="scene" id="scene" role="img" aria-label="Un girasol dibujado con letras y un gato negro"></canvas>
+      <canvas class="scene" id="scene" role="img" aria-label="A sunflower drawn with letters and a black cat"></canvas>
       <noscript>
         <pre class="plain-flower">
          .-.  .-.
@@ -75,51 +78,58 @@
 ~^~"~^~~^~"~||~^~"~^~~^~"~^~~^~"~^~~^~"~^~~</pre>
       </noscript>
 
-      <button class="cat" id="cat" type="button"><span class="hidden" id="cat-label">Acariciar al gato</span></button>
+      <button class="cat" id="cat" type="button"><span class="hidden" id="cat-label">Pet the cat</span></button>
 
-      <div class="languages" role="group" id="languages" aria-label="Idioma">
-        <button type="button" data-language="es" lang="es" aria-pressed="true">Español</button>
-        <button type="button" data-language="en" lang="en" aria-pressed="false">English</button>
+      <div class="languages" role="group" id="languages" aria-label="Language">
+        <button type="button" data-language="en" lang="en" aria-pressed="true">English</button>
+        <button type="button" data-language="es" lang="es" aria-pressed="false">Español</button>
       </div>
 
       <div class="ground" id="ground">
         <div class="actions">
-          <button class="give" id="give" type="button">Regalar esta flor</button>
+          <button class="give" id="give" type="button">Give this flower</button>
           <div class="small-actions">
-            <div class="choice" role="group" id="how-many" aria-label="Cuántas flores">
-              <button type="button" data-flowers="1" data-word="one" aria-pressed="true">1 flor</button>
-              <button type="button" data-flowers="12" data-word="many" aria-pressed="false">12 flores</button>
+            <div class="choice" role="group" id="how-many" aria-label="How many flowers">
+              <button type="button" data-flowers="1" data-word="one" aria-pressed="true">1 flower</button>
+              <button type="button" data-flowers="12" data-word="many" aria-pressed="false">12 flowers</button>
             </div>
-            <button class="plain" id="copy-text" type="button" data-word="copy">copiar como texto</button>
-            <button class="plain" id="pluck" type="button" data-word="pluck">quitar un pétalo</button>
+            <button class="plain" id="copy-text" type="button" data-word="copy">copy as text</button>
+            <div class="choice" role="group" id="kinds" aria-label="Kind of flower">
+              <button type="button" data-kind="sunflower" data-word="sunflower" aria-pressed="true">sunflower</button>
+              <button type="button" data-kind="tulip" data-word="tulip" aria-pressed="false">tulip</button>
+              <button type="button" data-kind="daisy" data-word="daisy" aria-pressed="false">daisy</button>
+            </div>
+            <div class="choice"><button id="night" type="button" data-word="night" aria-pressed="false">night</button></div>
+            <button class="plain" id="pluck" type="button" data-word="pluck">pluck a petal</button>
           </div>
         </div>
         <footer>
-          <span><span data-word="madeBy">Hecho por</span> Carmen Cecilia León</span>
+          <span><span data-word="madeBy">Made by</span> Carmen Cecilia León</span>
           <a href="https://github.com/kaikrmen">GitHub</a>
           <a href="https://www.linkedin.com/in/krmenkashi">LinkedIn</a>
-          <a href="https://github.com/kaikrmen/Yellow-Flowers#readme" data-word="code">Cómo funciona</a>
+          <a href="https://github.com/kaikrmen/Yellow-Flowers#readme" data-word="code">How it works</a>
+          <a href="https://ko-fi.com/kaikrmen" data-word="kofi">Water the flowers</a>
         </footer>
       </div>
 
       <dialog class="tag" id="gift" aria-labelledby="gift-title">
         <form id="gift-form" novalidate>
-          <h2 id="gift-title">Regalar esta flor</h2>
-          <label for="to" data-word="to">Para quién es</label>
+          <h2 id="gift-title">Give this flower</h2>
+          <label for="to" data-word="to">Who is it for</label>
           <input id="to" name="to" type="text" maxlength="24" autocomplete="off" spellcheck="false" />
-          <label for="message" data-word="note">Qué le quieres decir</label>
+          <label for="message" data-word="note">What do you want to say</label>
           <textarea id="message" name="message" rows="3" maxlength="140"></textarea>
-          <label for="from"><span data-word="from">Quién la regala</span> <span data-word="optional">(opcional)</span></label>
+          <label for="from"><span data-word="from">Who is it from</span> <span data-word="optional">(optional)</span></label>
           <input id="from" name="from" type="text" maxlength="24" autocomplete="off" spellcheck="false" />
           <div id="link-row" hidden>
-            <label for="link" data-word="linkLabel">Enlace de tu regalo</label>
+            <label for="link" data-word="linkLabel">Link to your gift</label>
             <input id="link" type="text" readonly />
           </div>
           <p class="status" id="gift-status" role="status"></p>
           <div class="tag-buttons">
-            <button class="dark" type="submit" data-word="link">Copiar enlace</button>
-            <button class="dark" id="share" type="button" data-word="share" hidden>Enviar</button>
-            <button class="plain" type="button" data-close data-word="close">Cerrar</button>
+            <button class="dark" type="submit" data-word="link">Copy link</button>
+            <button class="dark" id="share" type="button" data-word="share" hidden>Send</button>
+            <button class="plain" type="button" data-close data-word="close">Close</button>
           </div>
         </form>
       </dialog>
@@ -128,7 +138,7 @@
         <p class="status" id="slip-status" role="status"></p>
         <pre id="slip-text" tabindex="0"></pre>
         <div class="tag-buttons">
-          <button class="plain" type="button" data-close data-word="close">Cerrar</button>
+          <button class="plain" type="button" data-close data-word="close">Close</button>
         </div>
       </dialog>
 
