@@ -26,18 +26,24 @@ A 3D sunflower made of letters. It turns towards your pointer or finger, the way
 
 In Latin America, people give yellow flowers on 21 September. This page lets you give some too, even if the florist is closed.
 
-## What you can do
+## How to give a flower
 
-- **Give it to someone.** Write a name and a short message, and copy the link. The page opens with your dedication.
-- **Choose one flower or twelve.**
-- **Move the sun** with the mouse, your finger or the arrow keys. The sky changes with it.
-- **Pluck the petals** to ask the old question: loves me, loves me not.
-- **Copy the flower as text** and paste it in a chat. It is 27 characters wide, so it fits on a phone.
+1. Open the page and choose a sunflower, a tulip or a daisy. One, or a bouquet of twelve.
+2. Press **Give this flower**. Write a name and a few words.
+3. Press **Copy link** and paste it in a chat. The page opens with your words and the petals open.
+
+You can also press **copy as text** to send the flower itself, made of letters. It is less than 30 characters wide, so it fits on a phone.
+
+Before you leave, try these:
+
+- **Move the sun** with the mouse, your finger or the arrow keys. The flower follows it.
+- **Pluck the petals** and ask the old question: loves me, loves me not.
+- **Turn on the night** to see the fireflies.
 - **Pet the cat.** Pluck all the petals and see what it does with the last one.
 
-The page speaks Spanish and English.
+The page starts in English. For Spanish, press **Español** or add `?lang=es` to the address. A gift opens in the language you wrote it in.
 
-## Run it
+## Run it, or make your own
 
 There is nothing to install.
 
@@ -53,6 +59,8 @@ python -m http.server 8000
 ```
 
 Then visit http://localhost:8000.
+
+To have your own page, fork this repository, change the sentences in `js/words.js`, and turn on GitHub Pages in the settings of your fork. To invent a new flower, add a line to `KINDS` in `js/flower.js`.
 
 ## How the flower works
 
@@ -105,7 +113,7 @@ The twelve flowers of the bouquet are placed with the same rule.
 
 ### 6. Why 21 petals
 
-21 is a Fibonacci number, and sunflowers like those. It is also the day of the yellow flowers. And it is odd, so "loves me, loves me not" always ends well.
+21 is a Fibonacci number, and sunflowers like those. It is also the day of the yellow flowers. And it is odd, so "loves me, loves me not" always ends well. The tulip has 7 here for the same reason. Real ones have 6, which is bad news.
 
 ## The files
 
@@ -125,9 +133,15 @@ In the link, after the `#`. Browsers do not send that part to the server, so nob
 
 ## En español
 
-Un girasol en 3D hecho de letras, que gira hacia tu dedo como si fuera el sol. Escribe un nombre y un mensaje, copia el enlace y regala flores amarillas. También puedes copiar la flor como texto para pegarla en un chat, deshojarla (tiene 21 pétalos, así que siempre acaba en "me quiere") y acariciar al gato.
+Una flor en 3D hecha de letras, que gira hacia tu dedo como si fuera el sol. Sirve para regalar flores amarillas a alguien que está lejos.
 
-Para usarlo no hay que instalar nada: descarga el proyecto y abre `index.html`. Si quieres cambiar las frases, están todas en `js/words.js`.
+1. Abre la página y elige un girasol, un tulipán o una margarita. Una flor o un ramo de doce.
+2. Pulsa **Regalar esta flor** y escribe un nombre y unas palabras.
+3. Pulsa **Copiar enlace** y pégalo en el chat.
+
+También puedes copiar la flor como texto, deshojarla (siempre acaba en "me quiere"), encender la noche y acariciar al gato. La página empieza en inglés: pulsa **Español** o añade `?lang=es` a la dirección.
+
+Para usar el código no hay que instalar nada: descarga el proyecto y abre `index.html`. Las frases están en `js/words.js`.
 
 ## Licence
 
